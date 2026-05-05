@@ -1,3 +1,14 @@
 [submodule "ORB_SLAM3"]
 	path = ORB_SLAM3
 	url = https://github.com/suchetanrs/ORB_SLAM3
+[submodule "ros2_usb_camera"]
+	path = ros2_usb_camera
+	url = https://github.com/dirksavage88/ros2_usb_camera.git
+[submodule "side_x_side_stereo"]
+	path = side_x_side_stereo
+	url = git@github.com:RexGoliath1/side_x_side_stereo.git
+	branch = ros2_jazzy
+[submodule "ORB_SLAM3_ROS2"]
+	path = ORB_SLAM3_ROS2
+	url = git@github.com:RexGoliath1/ORB_SLAM3_ROS2.git
+	branch = odom

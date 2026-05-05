@@ -1,12 +1,13 @@
-version: "3"
 services:
   orb_slam3_ros2:
     image: orb-slam-3-ros2:v4
     volumes:
       - /dev:/dev:rw
-      - /media:/media:rw
-      - /etc/timezone:/etc/timezone:rw
-      - /etc/localtime:/etc/localtime:rw
+      - /etc/localtime:/etc/localtime:ro
+      # Submodule mounts for live development — edit on Mac, build inside container
+      - ./ORB_SLAM3_ROS2:/root/colcon_ws/src/ORB_SLAM3_ROS2:rw
+      - ./ros2_usb_camera:/root/colcon_ws/src/ros2_usb_camera:rw
+      - ./side_x_side_stereo:/root/colcon_ws/src/side_x_side_stereo:rw
     privileged: true
     network_mode: host
     ipc: host
@@ -15,5 +16,5 @@ services:
     environment:
       # On Mac with XQuartz: allow TCP X11 via host.docker.internal
       - DISPLAY=host.docker.internal:0
-    entrypoint: /bin/bash
-    command: --login
+      - LIBGL_ALWAYS_INDIRECT=1
+    command: bash

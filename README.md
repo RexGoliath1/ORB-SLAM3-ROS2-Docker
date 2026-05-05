@@ -24,10 +24,9 @@ sudo chmod +x container_root/shell_scripts/docker_install.sh
 
 ## 3. Build the image with ORB_SLAM3
 
-1. Build the image: ```sudo docker build -t orb-slam-3-ros2:v3 -f Dockerfile.orbslam3 .```
+0. Remove any previous installs (if relevant): ```docker rmi orb-slam-3-ros2:v4```
+1. Build the image: ```docker build -f Dockerfile.aarch64.orbslam3 -t orb-slam-3-ros2:v4 . ```
 2. Add ```xhost +``` to your ```.bashrc``` to support correct x11-forwarding using ```echo "xhost +" >> ~/.bashrc```
-3. ```source ~/.bashrc```
-4. You can see the built images on your machine by running ```sudo docker images```.
 
 ## 4. Running the container
 
@@ -41,9 +40,7 @@ The first step is to modify the CmakeList in ORB_SLAM3_ROS2, OpenCV must be adde
 Launch the container using steps in (4).
 ```bash
 cd /home/colcon_ws/
-. /opt/ros/humble/setup.bash
 colcon build --symlink-install
-source install/setup.bash
 ```
 
 ## Launching ORB-SLAM3

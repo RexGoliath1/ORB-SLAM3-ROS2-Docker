@@ -10,7 +10,8 @@ RUN apt update && apt install -y \
     gstreamer1.0-plugins-good \
     tmux nano x11-apps \
     ros-jazzy-pcl-ros \
-    ros-jazzy-nav2-common
+    ros-jazzy-nav2-common \
+    ros-jazzy-sophus
 
 # Build Pangolin
 RUN cd /tmp && git clone https://github.com/stevenlovegrove/Pangolin && \
@@ -19,24 +20,35 @@ RUN cd /tmp && git clone https://github.com/stevenlovegrove/Pangolin && \
     make -j$(nproc) && make install && \
     cd / && rm -rf /tmp/Pangolin
 
-# Get ORB_SLAM3_ROS2 wrapper and companion repos
-RUN mkdir -p /root/colcon_ws/src && \
-    cd /root/colcon_ws/src && \
-    git clone -b odom https://github.com/dirksavage88/ORB_SLAM3_ROS2.git && \
-    git clone https://github.com/dirksavage88/ros2_usb_camera.git && \
-    git clone https://github.com/dirksavage88/side_x_side_stereo.git
+# Create colcon workspace — packages are mounted at runtime via docker-compose volumes
+RUN mkdir -p /root/colcon_ws/src
 
-# Extract default vocab
-RUN cd /root/colcon_ws/src/ORB_SLAM3_ROS2/vocabulary && \
-    tar -xf ORBvoc.txt.tar.gz
+# ORBEC deps
+RUN apt install -y libgflags-dev nlohmann-json3-dev \
+    ros-jazzy-image-transport ros-jazzy-image-transport-plugins ros-jazzy-compressed-image-transport \
+    ros-jazzy-image-publisher ros-jazzy-camera-info-manager \
+    ros-jazzy-diagnostic-updater ros-jazzy-diagnostic-msgs ros-jazzy-statistics-msgs ros-jazzy-xacro \
+    ros-jazzy-backward-ros libdw-dev libssl-dev mesa-utils libgl1 libgoogle-glog-dev
 
-# Build ORB-SLAM3 core library
+# ORBBEC drivers
+RUN apt update && apt-get install -y ros-jazzy-orbbec-camera ros-jazzy-orbbec-description
+
+# Build ORB-SLAM3 with its dependencies.
 COPY ORB_SLAM3 /home/orb/ORB_SLAM3
-# Limit parallelism to avoid OOM on memory-constrained Docker hosts (Mac/Docker Desktop)
-RUN sed -i 's/make -j[0-9]*/make -j2/g' /home/orb/ORB_SLAM3/build.sh && \
+
+# Cap at j4 — each job peaks ~600MB-1GB RAM; j4 stays well within 12GB Docker limit
+RUN sed -i 's/make -j[0-9]*/make -j4/g' /home/orb/ORB_SLAM3/build.sh && \
     cd /home/orb/ORB_SLAM3 && mkdir build && ./build.sh && cp lib/libORB_SLAM3.so /usr/local/lib
 RUN ldconfig
 
+# Entrypoint: extract vocab if needed, then source ROS and hand off to CMD
+COPY container_root/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 # Auto-source ROS and the colcon workspace on every interactive shell
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc && \
-    echo "[ -f /root/colcon_ws/install/setup.bash ] && source /root/colcon_ws/install/setup.bash" >> /root/.bashrc
+    echo "[ -f /root/colcon_ws/install/setup.bash ] && source /root/colcon_ws/install/setup.bash" >> /root/.bashrc && \
+    echo "alias slam_build='cd /root/colcon_ws && colcon build --symlink-install && source install/setup.bash'" >> /root/.bashrc
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["bash"]
